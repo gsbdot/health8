@@ -16,5 +16,7 @@ class DigitalSignatureGateway:
             Um hash ou identificador da assinatura.
         """
         print(f"Enviando documento para assinatura pelo signatário: {dados_signatario['nome']}")
-        # Lógica de integração com a API de assinatura virá aqui.
+        # TODO: Implementar a lógica de integração com o Atesta CFM ou outro provedor de assinatura digital.
+        # A API deverá ser chamada aqui, passando o `conteudo_documento` e os `dados_signatario`.
+        # O retorno deve ser o identificador único da assinatura gerado pelo provedor.
         return 'hash_de_assinatura_exemplo_fghij'

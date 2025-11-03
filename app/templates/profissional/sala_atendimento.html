@@ -70,67 +70,80 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+<!-- Importa o SDK do Amazon Chime -->
+<script src="https://unpkg.com/amazon-chime-sdk-js@3.19.0/build/amazon-chime-sdk.min.js"></script>
+
 <script>
-document.addEventListener('DOMContentLoaded', (event) => {
+document.addEventListener('DOMContentLoaded', async (event) => {
     const localVideo = document.getElementById('localVideo');
     const remoteVideo = document.getElementById('remoteVideo');
     const statusOverlay = document.getElementById('status-overlay');
     const statusText = document.getElementById('status-text');
 
-    // O ID da sala é o peer_id retornado pelo nosso VideoGateway
-    const peerId = "{{ dados_sala.peer_id }}";
+    // Recebe os dados da sala (Meeting e Attendee) do backend
+    const dados_sala = {{ dados_sala|tojson|safe }};
 
-    // --- CORREÇÃO: Adicionando servidor STUN ---
-    const peer = new Peer(peerId, {
-        config: {
-            'iceServers': [
-                { urls: 'stun:stun.l.google.com:19302' } // Servidor STUN público
-            ]
+    if (!dados_sala || !dados_sala.Meeting || !dados_sala.Attendee) {
+        console.error("Dados da sala do Chime não foram encontrados!");
+        statusText.textContent = 'Erro ao carregar dados da sala.';
+        return;
+    }
+
+    const logger = new ChimeSDK.ConsoleLogger('ChimeMeetingLogs', ChimeSDK.LogLevel.INFO);
+    const deviceController = new ChimeSDK.DefaultDeviceController(logger);
+
+    const configuration = new ChimeSDK.MeetingSessionConfiguration(dados_sala.Meeting, dados_sala.Attendee);
+    const meetingSession = new ChimeSDK.DefaultMeetingSession(configuration, logger, deviceController);
+
+    try {
+        // --- 1. Escolher dispositivos de áudio e vídeo ---
+        const audioInputDevices = await meetingSession.audioVideo.listAudioInputDevices();
+        const videoInputDevices = await meetingSession.audioVideo.listVideoInputDevices();
+
+        if (audioInputDevices.length === 0 || videoInputDevices.length === 0) {
+            throw new Error("Nenhum dispositivo de áudio ou vídeo encontrado.");
         }
-    });
-    // --- FIM DA CORREÇÃO ---
 
-    peer.on('open', function(id) {
-        console.log('PeerJS do Profissional inicializado com ID: ' + id);
+        await meetingSession.audioVideo.chooseAudioInputDevice(audioInputDevices[0].deviceId);
+        await meetingSession.audioVideo.chooseVideoInputDevice(videoInputDevices[0].deviceId);
+
+        // --- 2. Configurar o observador para os tiles de vídeo ---
+        const observer = {
+            videoTileDidUpdate: tileState => {
+                // Se o tile for local, exibe no elemento localVideo
+                if (tileState.localTile) {
+                    meetingSession.audioVideo.bindVideoElement(tileState.tileId, localVideo);
+                } else {
+                    // Se for remoto, exibe no remoteVideo e oculta o overlay
+                    meetingSession.audioVideo.bindVideoElement(tileState.tileId, remoteVideo);
+                    statusOverlay.style.display = 'none'; // Paciente conectado
+                    console.log("Paciente conectado e vídeo recebido.");
+                }
+            },
+            videoTileWasRemoved: tileId => {
+                console.log(`Tile de vídeo removido: ${tileId}`);
+                // Aqui você pode adicionar lógica para quando o paciente desconectar
+                 statusOverlay.style.display = 'flex';
+                 statusText.textContent = 'Paciente desconectado.';
+
+            }
+        };
+
+        meetingSession.audioVideo.addObserver(observer);
+
+        // --- 3. Iniciar o vídeo local ---
+        await meetingSession.audioVideo.startLocalVideoTile();
+
+        // --- 4. Iniciar a sessão de áudio/vídeo ---
+        await meetingSession.audioVideo.start();
+        console.log("Sessão do Chime iniciada com sucesso.");
         statusText.textContent = 'Aguardando conexão do paciente...';
-    });
 
-    navigator.mediaDevices.getUserMedia({ video: false, audio: false })
-    .then(stream => {
-        //localVideo.srcObject = stream;
-
-        // Aguarda uma chamada (do paciente)
-        peer.on('call', call => {
-            console.log("Recebendo chamada do paciente...");
-            statusText.textContent = 'Paciente conectando...';
-
-            // Atende a chamada, enviando o stream de vídeo/áudio local
-            call.answer(stream);
-
-            // Quando o stream do paciente for recebido, exibe-o
-            call.on('stream', remoteStream => {
-                console.log("Stream do paciente recebido!");
-                remoteVideo.srcObject = remoteStream;
-                statusOverlay.style.display = 'none'; // Oculta a mensagem de "aguardando"
-            });
-        });
-
-    }).catch(err => {
-        console.error('Erro ao acessar a câmera/microfone: ', err);
-        statusText.textContent = 'Erro de permissão de câmera/microfone!';
-        alert('Você precisa permitir o acesso à câmera e ao microfone para iniciar a teleconsulta.');
-    });
-
-    peer.on('error', function(err) {
-        console.error('Erro no PeerJS: ', err);
-        statusText.textContent = 'Erro de conexão. Verifique o console.';
-    });
-
-    peer.on('disconnected', function() {
-        console.log("Conexão com o servidor PeerJS perdida.");
-        statusText.textContent = 'Conexão perdida. Tentando reconectar...';
-    });
+    } catch (err) {
+        console.error('Erro na configuração do Amazon Chime: ', err);
+        statusText.textContent = 'Erro ao iniciar a chamada. Verifique as permissões.';
+        alert('Erro ao iniciar a chamada. Verifique se você permitiu o acesso à câmera e ao microfone.');
+    }
 });
 </script>
 {% endblock %}
