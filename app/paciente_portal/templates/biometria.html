@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    #camera-container {
+        position: relative;
+        max-width: 640px;
+        margin: auto;
+        border-radius: 8px;
+        overflow: hidden;
+        background-color: #000;
+    }
+    #camera-stream {
+        width: 100%;
+        display: none;
+    }
+    #capture-btn {
+        display: none;
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+    }
+    #consent-label {
+        color: #fff;
+        padding: 40px;
+        text-align: center;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-md-8 text-center">
+        <div class="card mt-4">
+            <div class="card-header">
+                <h3>{{ "Registo Biométrico" if action == "registrar" else "Autenticação Facial" }}</h3>
+            </div>
+            <div class="card-body">
+                <div id="camera-container">
+                    <video id="camera-stream" autoplay playsinline></video>
+                    
+                    {% if action == 'registrar' %}
+                    <div id="consent-label">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" value="" id="consent-checkbox">
+                            <label class="form-check-label" for="consent-checkbox" style="color: #333;">
+                                Autorizo a recolha e o uso do meu dado biométrico (rosto) para fins de autenticação nesta plataforma, de acordo com a LGPD.
+                            </label>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <button id="capture-btn" class="btn btn-primary btn-lg">
+                        {{ "Tirar Foto para Registo" if action == "registrar" else "Verificar Rosto para Entrar" }}
+                    </button>
+                </div>
+                <div id="message-div" class="alert alert-info mt-3" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const video = document.getElementById('camera-stream');
+    const captureButton = document.getElementById('capture-btn');
+    const consentCheckbox = document.getElementById('consent-checkbox');
+    const messageDiv = document.getElementById('message-div');
+    
+    // As variáveis agora são retiradas diretamente do HTML
+    const action = "{{ action }}";
+    const apiUrl = "{{ api_url }}";
+    let stream;
+
+    function showMessage(text, type = 'info') {
+        messageDiv.textContent = text;
+        messageDiv.className = `alert alert-${type}`;
+        messageDiv.style.display = 'block';
+    }
+
+    async function startCamera() {
+        try {
+            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720, facingMode: 'user' } });
+                video.srcObject = stream;
+                video.style.display = 'block';
+                captureButton.style.display = 'block';
+                if(document.getElementById('consent-label')) {
+                    document.getElementById('consent-label').style.display = 'none';
+                }
+            } else {
+                showMessage('O seu navegador não suporta acesso à câmera.', 'danger');
+            }
+        } catch (error) {
+            console.error("Erro ao aceder à câmera: ", error);
+            showMessage('Não foi possível aceder à câmera. Verifique as permissões no seu navegador.', 'danger');
+        }
+    }
+    
+    if (action === "registrar") {
+        consentCheckbox.addEventListener('change', () => {
+            if (consentCheckbox.checked) {
+                startCamera();
+            } else {
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                    video.style.display = 'none';
+                    captureButton.style.display = 'none';
+                }
+            }
+        });
+    }
+
+    captureButton.addEventListener('click', async () => {
+        captureButton.disabled = true;
+        showMessage('A processar... Por favor, aguarde.', 'info');
+
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+
+        canvas.toBlob(async (blob) => {
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ image: await blobToBase64(blob) }),
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    showMessage(result.message, 'success');
+                    setTimeout(() => { window.location.href = result.redirect_url; }, 2000);
+                } else {
+                    showMessage(result.error || 'Ocorreu um erro desconhecido.', 'danger');
+                    captureButton.disabled = false;
+                }
+            } catch (error) {
+                console.error('Erro ao enviar imagem:', error);
+                showMessage('Erro de comunicação com o servidor.', 'danger');
+                captureButton.disabled = false;
+            }
+        }, 'image/jpeg');
+    });
+
+    function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result.split(',')[1]);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+        });
+    }
+
+    if (action === "registrar") {
+        showMessage('Para se registar, por favor, autorize o uso da sua câmera e tire uma foto nítida.', 'info');
+    } else {
+        showMessage('Para entrar, por favor, autorize o uso da sua câmera e tire uma foto para autenticação.', 'info');
+        startCamera();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,67 @@
+:root {
+    --whatsapp-bg: #e5ddd5;
+    --message-bg: #dcf8c6;
+    --white: #fff;
+    --text-color: #303030;
+    --border-color: #dee2e6;
+    --primary-color: #007bff;
+    --option-button-bg: #f5f5f5;
+    --option-button-text: #007bff;
+    --success-color: #28a745;
+    --danger-color: #dc3545;
+    --secondary-color: #6c757d;
+}
+body { background-color: var(--whatsapp-bg); font-family: 'Segoe UI Emoji', 'Apple Color Emoji', 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif; }
+.editor-main-container { max-width: 800px; margin: 30px auto; background-color: var(--white); border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+.editor-header { padding: 15px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; min-height: 65px; box-sizing: border-box; }
+.editor-footer { padding: 15px 20px; border-top: 1px solid var(--border-color); display: flex; gap: 10px; }
+.conversation-editor { padding: 20px; background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); flex-grow: 1; overflow-y: auto; max-height: 70vh; }
+#breadcrumb-nav { font-size: 1.2em; font-weight: 500; }
+#breadcrumb-nav a { color: var(--primary-color); text-decoration: none; }
+#breadcrumb-nav a:hover { text-decoration: underline; }
+#breadcrumb-nav span { color: var(--secondary-color); margin: 0 8px; }
+.message-block { margin-bottom: 20px; padding: 15px; border: 1px dashed transparent; border-radius: 8px; position: relative; transition: background-color 0.2s; }
+.message-block:hover:not(.is-editing) { border-color: #aed581; background-color: rgba(220, 248, 198, 0.2); }
+.message-bubble { background-color: var(--message-bg); padding: 10px 15px; border-radius: 8px; max-width: 80%; box-shadow: 0 1px 2px rgba(0,0,0,0.08); display: inline-block; position: relative; }
+.message-bubble.question-bubble { background-color: #fff; }
+.message-text { white-space: pre-wrap; color: var(--text-color); padding-bottom: 5px; }
+.start-node-indicator { position: absolute; top: -10px; left: -10px; background-color: var(--success-color); color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.7em; font-weight: bold; }
+.options-list { margin-top: 10px; padding-top: 10px; border-top: 1px solid #f0f0f0; }
+.option-button { background-color: var(--option-button-bg); border: 1px solid var(--border-color); padding: 10px 15px; margin-top: 5px; border-radius: 20px; font-size: 0.95em; color: var(--option-button-text); text-align: center; font-weight: 500; }
+.open-question-info { margin-top: 10px; font-size: 0.85em; color: #666; background-color: #f0f0f0; padding: 8px; border-radius: 5px; }
+.next-step-info { display: block; font-size: 0.8em; color: #555; font-style: italic; font-weight: 400; margin-top: 2px; }
+.drill-down-btn { background-color: var(--secondary-color); color: white; border: none; padding: 8px 15px; border-radius: 15px; cursor: pointer; font-size: 0.85em; margin-top: 5px; }
+.drill-down-btn:hover { background-color: #5a6268; }
+.message-block.is-editing { border-color: var(--primary-color) !important; background-color: #f8f9fa !important; }
+.edit-form-textarea { width: 100%; min-height: 80px; border: 1px solid var(--primary-color); padding: 8px; font-family: inherit; font-size: 1em; margin-bottom: 10px; }
+.edit-form-label { font-weight: bold; font-size: 0.9em; margin-top: 10px; margin-bottom: 5px; display: block; border-bottom: 1px solid var(--border-color); padding-bottom: 5px; }
+.edit-options-container .option-edit-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; background: #fff; padding: 10px; border-radius: 5px; border: 1px solid var(--border-color); }
+.edit-options-container input { flex: 1 1 200px; }
+.option-edit-row .next-step-actions { flex: 1 1 300px; }
+.next-step-actions .action-btn { font-size: 0.85em; padding: 5px 10px; margin: 2px; border-radius: 4px; border: 1px solid var(--primary-color); background-color: var(--white); color: var(--primary-color); cursor: pointer; }
+.next-step-actions .action-btn:hover { background-color: var(--primary-color); color: var(--white); }
+.next-step-display { font-size: 0.85em; color: var(--secondary-color); font-style: italic; }
+.edit-form-controls { margin-top: 15px; display: flex; gap: 10px; justify-content: flex-end; }
+.edit-form-controls button { padding: 8px 15px; border-radius: 5px; border: none; color: white; cursor: pointer; }
+.edit-form-save { background-color: var(--success-color); }
+.edit-form-cancel { background-color: var(--danger-color); }
+.edit-form-add-option { background-color: var(--primary-color); }
+/* NOVIDADE: Estilo para o botão de apagar opção */
+.delete-option-btn { background-color: transparent; border: none; color: var(--danger-color); cursor: pointer; font-size: 1.2em; padding: 5px; }
+.delete-option-btn:hover { color: #a0232f; }
+.block-controls { position: absolute; top: 5px; right: 5px; display: none; gap: 5px; background: white; padding: 5px; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 10; }
+.message-block:hover:not(.is-editing) .block-controls { display: flex; }
+.control-btn { border: none; background: none; cursor: pointer; font-size: 1.2em; }
+.chat-container { max-width: 700px; height: 70vh; margin: 2rem auto; border: 1px solid var(--border-color); background-color: #fff; border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+#chat-window { flex-grow: 1; overflow-y: scroll; padding: 20px; }
+#chat-form { display: flex; padding: 15px; border-top: 1px solid var(--border-color); }
+#message-input { flex-grow: 1; margin-right: 10px; }
+.chat-message { display: flex; margin-bottom: 15px; max-width: 80%; }
+.user-message { margin-left: auto; flex-direction: row-reverse; }
+.chat-message p { padding: 10px 15px; border-radius: 18px; margin: 0; line-height: 1.4; }
+.user-message p { background-color: var(--primary-color); color: white; border-bottom-right-radius: 4px; }
+.bot-message p { background-color: #e9ecef; color: #212529; border-bottom-left-radius: 4px; }
+.options-container { padding: 0 20px 10px 20px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.chat-option-button { background-color: var(--white); border: 1px solid var(--primary-color); color: var(--primary-color); padding: 10px 15px; border-radius: 20px; cursor: pointer; font-size: 0.95em; font-weight: 500; transition: background-color 0.2s, color 0.2s; }
+.chat-option-button:hover { background-color: var(--primary-color); color: var(--white); }
+#chat-form.disabled { display: none; }

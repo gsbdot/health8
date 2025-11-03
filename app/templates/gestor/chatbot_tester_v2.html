@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<body data-test-chat-url="{{ url_for('gestor.api_chatbot_test') }}">
+
+<div class="container mt-4">
+    <div class="chat-container">
+        <header class="editor-header">
+            <h3>Simulador de Teste</h3>
+            <a href="{{ url_for('gestor.editor_chatbot') }}" class="btn btn-sm btn-secondary">Voltar ao Editor</a>
+        </header>
+        <div id="chat-window">
+            </div>
+        <form id="chat-form">
+            <input type="text" id="message-input" class="form-control" placeholder="Digite sua mensagem..." autocomplete="off" required>
+            <button type="submit" class="btn btn-primary">Enviar</button>
+        </form>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/tester.js') }}"></script>
+</body>
+{% endblock %}

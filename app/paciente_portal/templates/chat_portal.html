@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Atendimento</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/paciente_chat.css', v=version) }}">
+    <script src="https://unpkg.com/amazon-chime-sdk-js@3.0.0/build/amazon-chime-sdk.min.js"></script>
+</head>
+<body data-paciente-nome="{{ paciente.nome_completo.split(' ')[0] }}">
+
+    <div id="video-call-container" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.9); z-index: 1000; padding: 1em;">
+        <div style="background: #000; width: 100%; height: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 1em; border-radius: 8px;">
+            <div id="remote-video" style="display: flex; align-items: center; justify-content: center; color: white;">
+                <video id="remote-video-element" autoplay playsinline style="display: none;"></video>
+                <audio id="remote-audio-element" style="display: none;"></audio>
+            </div>
+            <div id="local-video" style="display: flex; align-items: center; justify-content: center; color: white;">
+                <video id="local-video-element" autoplay playsinline style="display: none;"></video>
+            </div>
+        </div>
+        <button id="disconnect-video-btn" style="position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);" class="chat-option-button">Desconectar</button>
+    </div>
+
+    <div class="chat-container">
+        <header class="chat-header">
+            <h4>Portal de Saúde Digital</h4>
+            <a href="{{ url_for('paciente_portal.logout') }}" style="color: white; font-size: 0.8rem;">Sair</a>
+        </header>
+        
+        <main id="chat-window">
+        </main>
+        
+        <footer id="chat-options-container">
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/paciente_chat.js', v=version) }}"></script>
+</body>
+</html>

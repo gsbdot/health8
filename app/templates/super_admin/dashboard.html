@@ -1,0 +1,48 @@
+{% extends 'super_admin/base_super_admin.html' %}
+
+{% block content %}
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Gestão de Prefeituras</h2>
+        <a href="{{ url_for('super_admin.nova_prefeitura') }}" class="btn btn-success">
+            <i class="bi bi-plus-lg"></i> Nova Prefeitura
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <table class="table table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>ID</th>
+                        <th>Nome da Cidade</th>
+                        <th>Subdomínio</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in prefeituras %}
+                    <tr>
+                        <td>{{ p.id }}</td>
+                        <td>{{ p.nome_cidade }}</td>
+                        <td><code>{{ p.subdominio }}</code></td>
+                        <td>
+                            <span class="badge {% if p.status_assinatura == 'ATIVA' %}bg-success{% else %}bg-danger{% endif %}">
+                                {{ p.status_assinatura }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('super_admin.editar_prefeitura', id=p.id) }}" class="btn btn-sm btn-warning">Editar</a>
+                            <a href="{{ url_for('super_admin.criar_primeiro_gestor', id=p.id) }}" class="btn btn-sm btn-info">Criar 1º Gestor</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-center text-muted">Nenhuma prefeitura registada.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends 'super_admin/base_super_admin.html' %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h3>{{ titulo }}</h3>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="nome_cidade" class="form-label">Nome da Cidade</label>
+                        <input type="text" class="form-control" id="nome_cidade" name="nome_cidade" value="{{ prefeitura.nome_cidade if prefeitura else '' }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="subdominio" class="form-label">Subdomínio</label>
+                        <input type="text" class="form-control" id="subdominio" name="subdominio" value="{{ prefeitura.subdominio if prefeitura else '' }}" required>
+                        <div class="form-text">Identificador único para o login (ex: saopaulo, riodejaneiro). Sem espaços ou caracteres especiais.</div>
+                    </div>
+                    
+                    {% if prefeitura %}
+                    <div class="mb-3">
+                        <label for="status_assinatura" class="form-label">Status da Assinatura</label>
+                        <select class="form-select" id="status_assinatura" name="status_assinatura">
+                            <option value="ATIVA" {% if prefeitura.status_assinatura == 'ATIVA' %}selected{% endif %}>ATIVA</option>
+                            <option value="INATIVA" {% if prefeitura.status_assinatura == 'INATIVA' %}selected{% endif %}>INATIVA</option>
+                            <option value="SUSPENSA" {% if prefeitura.status_assinatura == 'SUSPENSA' %}selected{% endif %}>SUSPENSA</option>
+                        </select>
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-end">
+                        <a href="{{ url_for('super_admin.dashboard') }}" class="btn btn-secondary me-2">Cancelar</a>
+                        <button type="submit" class="btn btn-primary">Salvar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

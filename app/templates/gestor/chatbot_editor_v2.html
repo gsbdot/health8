@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=version) }}">
+<body data-get-flow-url="{{ url_for('gestor.api_chatbot_flow') }}" data-save-flow-url="{{ url_for('gestor.api_chatbot_flow') }}" data-tester-url="{{ url_for('gestor.chatbot_tester') }}">
+
+<div class="container mt-4">
+    <div class="editor-main-container">
+        <header class="editor-header">
+            <nav id="breadcrumb-nav">Fluxo Principal</nav>
+            <div>
+                <button class="btn btn-info" onclick="runTest()">Testar</button>
+                <button class="btn btn-success" onclick="saveFlow()">Salvar Fluxo</button>
+            </div>
+        </header>
+
+        <main id="conversation-editor" class="conversation-editor">
+            </main>
+
+        <footer id="editor-footer" class="editor-footer">
+            </footer>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/editor.js', v=version) }}"></script>
+</body>
+{% endblock %}

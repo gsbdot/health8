@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3><i class="bi bi-camera-video-fill"></i> Sala de Atendimento</h3>
+        <a href="{{ url_for('gestor.dashboard') }}" class="btn btn-secondary">Voltar ao Painel</a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between">
+                    <span>Paciente: <strong>{{ consulta.paciente.nome_completo }}</strong></span>
+                    <span>Início: {{ consulta.data_inicio.strftime('%H:%M') }}</span>
+                </div>
+                <div class="card-body bg-dark text-white text-center position-relative" style="height: 500px; display: flex; align-items: center; justify-content: center; flex-direction: column;">
+
+                    <video id="localVideo" autoplay playsinline muted style="width: 25%; position: absolute; top: 10px; right: 10px; border: 2px solid #fff;"></video>
+                    <video id="remoteVideo" autoplay playsinline style="width: 100%; height: 100%;"></video>
+
+                    <div id="status-overlay" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center" style="background-color: rgba(0,0,0,0.7);">
+                        <div class="spinner-border text-light" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p id="status-text" class="lead mt-3">Aguardando conexão do paciente...</p>
+                    </div>
+                </div>
+                <div class="card-footer text-center">
+                    <button class="btn btn-secondary"><i class="bi bi-mic-mute-fill"></i> Mudo</button>
+                    <button class="btn btn-secondary"><i class="bi bi-camera-video-off-fill"></i> Parar Vídeo</button>
+                    <button class="btn btn-info"><i class="bi bi-file-earmark-plus"></i> Abrir Prontuário</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <strong>Ações do Atendimento</strong>
+                </div>
+                <div class="card-body">
+                    <form action="{{ url_for('gestor.finalizar_atendimento', consulta_id=consulta.id) }}" method="POST" class="mb-3">
+                        <div class="mb-3">
+                            <label for="resumo_atendimento" class="form-label"><strong>Resumo / Anotações Finais</strong></label>
+                            <textarea class="form-control" name="resumo_atendimento" rows="5" placeholder="Descreva o atendimento..." required></textarea>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-danger">Finalizar e Encerrar Atendimento</button>
+                        </div>
+                    </form>
+
+                    {% if consulta.tipo == 'ACOLHIMENTO_ENF' %}
+                    <hr>
+                    <form action="{{ url_for('gestor.transferir_para_medico', consulta_id=consulta.id) }}" method="POST">
+                        <label for="motivo_transferencia" class="form-label"><strong>Transferir para Fila Médica</strong></label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" name="motivo_transferencia" placeholder="Motivo da transferência (opcional)">
+                            <button type="submit" class="btn btn-warning">Transferir</button>
+                        </div>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/peerjs@1.5.1/dist/peerjs.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', (event) => {
+    const localVideo = document.getElementById('localVideo');
+    const remoteVideo = document.getElementById('remoteVideo');
+    const statusOverlay = document.getElementById('status-overlay');
+    const statusText = document.getElementById('status-text');
+
+    // O ID da sala é o peer_id retornado pelo nosso VideoGateway
+    const peerId = "{{ dados_sala.peer_id }}";
+
+    // --- CORREÇÃO: Adicionando servidor STUN ---
+    const peer = new Peer(peerId, {
+        config: {
+            'iceServers': [
+                { urls: 'stun:stun.l.google.com:19302' } // Servidor STUN público
+            ]
+        }
+    });
+    // --- FIM DA CORREÇÃO ---
+
+    peer.on('open', function(id) {
+        console.log('PeerJS do Profissional inicializado com ID: ' + id);
+        statusText.textContent = 'Aguardando conexão do paciente...';
+    });
+
+    navigator.mediaDevices.getUserMedia({ video: false, audio: false })
+    .then(stream => {
+        //localVideo.srcObject = stream;
+
+        // Aguarda uma chamada (do paciente)
+        peer.on('call', call => {
+            console.log("Recebendo chamada do paciente...");
+            statusText.textContent = 'Paciente conectando...';
+
+            // Atende a chamada, enviando o stream de vídeo/áudio local
+            call.answer(stream);
+
+            // Quando o stream do paciente for recebido, exibe-o
+            call.on('stream', remoteStream => {
+                console.log("Stream do paciente recebido!");
+                remoteVideo.srcObject = remoteStream;
+                statusOverlay.style.display = 'none'; // Oculta a mensagem de "aguardando"
+            });
+        });
+
+    }).catch(err => {
+        console.error('Erro ao acessar a câmera/microfone: ', err);
+        statusText.textContent = 'Erro de permissão de câmera/microfone!';
+        alert('Você precisa permitir o acesso à câmera e ao microfone para iniciar a teleconsulta.');
+    });
+
+    peer.on('error', function(err) {
+        console.error('Erro no PeerJS: ', err);
+        statusText.textContent = 'Erro de conexão. Verifique o console.';
+    });
+
+    peer.on('disconnected', function() {
+        console.log("Conexão com o servidor PeerJS perdida.");
+        statusText.textContent = 'Conexão perdida. Tentando reconectar...';
+    });
+});
+</script>
+{% endblock %}
